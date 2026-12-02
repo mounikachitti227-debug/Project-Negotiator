@@ -1,6 +1,8 @@
 """Rubric-based evaluation for completed negotiation sessions."""
 
 import json
+import re
+import unicodedata
 
 from llm_client import create_response
 
@@ -71,6 +73,24 @@ EVALUATION_SCHEMA = {
     "additionalProperties": False,
 }
 
+_QUOTE_TRANSLATION = str.maketrans({
+    "‘": "'", "’": "'", "‛": "'",
+    "“": '"', "”": '"', "„": '"',
+    "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-",
+})
+
+
+def _normalized_evidence(text: str) -> str:
+    """Normalize typography and whitespace while preserving the quoted wording."""
+    normalized = unicodedata.normalize("NFKC", text).translate(_QUOTE_TRANSLATION).casefold()
+    normalized = normalized.strip().strip("\"'").strip()
+    return re.sub(r"\s+", " ", normalized)
+
+
+def _contains_evidence(transcript: str, evidence: str) -> bool:
+    quote = _normalized_evidence(evidence)
+    return bool(quote) and quote in _normalized_evidence(transcript)
+
 
 def evaluate_transcript(scenario: dict, personality_name: str, messages: list[dict], api_key: str) -> dict:
     """Evaluate the complete transcript and validate the model's JSON response."""
@@ -86,8 +106,8 @@ Score each criterion from 0 to 25 and give a brief, transcript-specific justific
 Use these score bands: 21-25 consistently strong with clear evidence; 16-20 mostly
 strong with minor gaps; 10-15 mixed or inconsistent; 5-9 weak with few positive
 examples; 0-4 absent or counter-productive.
-For each criterion, cite an exact short transcript excerpt as evidence. For every strength and
-weakness, also provide an exact quote from the transcript. If no direct evidence supports a
+For each criterion, copy a short transcript excerpt exactly as evidence, preserving its words.
+For every strength and weakness, also provide an exact quote from the transcript. If no direct evidence supports a
 strength or weakness, omit that item. Never invent or paraphrase quoted evidence.
 Rubric:
 {rubric}
@@ -132,7 +152,7 @@ example sentence the user could try, and why it would help."""
             raise ValueError(f"Evaluation returned an invalid score for {name}.")
         if not isinstance(justification, str) or not justification.strip():
             raise ValueError(f"Evaluation did not justify the {name} score.")
-        if not isinstance(evidence, str) or not evidence.strip() or evidence not in transcript_text:
+        if not isinstance(evidence, str) or not evidence.strip() or not _contains_evidence(transcript_text, evidence):
             raise ValueError(f"Evaluation did not cite transcript evidence for {name}.")
     for field in ("strengths", "weaknesses"):
         items = result.get(field)
@@ -142,7 +162,7 @@ example sentence the user could try, and why it would help."""
             if not isinstance(item, dict) or not isinstance(item.get("point"), str) or not item["point"].strip():
                 raise ValueError(f"Evaluation returned an invalid {field} item.")
             evidence = item.get("evidence")
-            if not isinstance(evidence, str) or not evidence.strip() or evidence not in transcript_text:
+            if not isinstance(evidence, str) or not evidence.strip() or not _contains_evidence(transcript_text, evidence):
                 raise ValueError(f"Evaluation returned unsupported evidence for {field}.")
     suggestions = result.get("suggestions")
     if not isinstance(suggestions, list) or not all(

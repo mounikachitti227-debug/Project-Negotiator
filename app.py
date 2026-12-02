@@ -1,19 +1,46 @@
 """Project Negotiator Streamlit application."""
 
 import json
+import importlib
 import logging
 import os
 from pathlib import Path
 
+from openai import APIStatusError
 import streamlit as st
 
-from evaluation import CRITERIA, evaluate_transcript
+import evaluation as evaluation_module
+from evaluation import CRITERIA
 from llm_client import create_response, get_api_key, get_model, user_facing_error
 
 
 DATA_FILE = Path(__file__).parent / "data" / "scenarios.json"
 LOGGER = logging.getLogger(__name__)
 st.set_page_config(page_title="Project Negotiator", page_icon="🤝", layout="centered")
+
+
+def evaluation_error_detail(error: Exception) -> str:
+    """Expose a safe, actionable evaluation failure reason without transcript or key data."""
+    if isinstance(error, json.JSONDecodeError):
+        return "The model response was not valid JSON."
+    if isinstance(error, APIStatusError):
+        body = getattr(error, "body", None)
+        if isinstance(body, dict):
+            payload = body.get("error", body)
+            if isinstance(payload, dict):
+                code = payload.get("code")
+                message = payload.get("message")
+                parts = [str(value) for value in (code, message) if isinstance(value, str) and value]
+                if parts:
+                    detail = ": ".join(parts)
+                    key = get_api_key()
+                    return detail.replace(key, "[hidden]")[:240] if key else detail[:240]
+        return f"Provider returned HTTP {error.status_code}."
+    if isinstance(error, ValueError):
+        detail = str(error)
+        key = get_api_key()
+        return (detail.replace(key, "[hidden]") if key else detail)[:240]
+    return type(error).__name__
 
 
 def positive_setting(name: str, default: int) -> int:
@@ -437,14 +464,15 @@ if st.session_state.negotiation_started:
                             if st.session_state.get("demo_mode"):
                                 st.session_state.evaluation = demo_evaluation()
                             else:
-                                st.session_state.evaluation = evaluate_transcript(
+                                evaluator = importlib.reload(evaluation_module)
+                                st.session_state.evaluation = evaluator.evaluate_transcript(
                                     scenario, personality["name"], st.session_state.messages, api_key
                                 )
                             st.session_state.confirm_end = False
                             st.rerun()
                         except Exception as exc:
                             LOGGER.error("Negotiation evaluation failed (%s)", type(exc).__name__)
-                            st.error(user_facing_error(exc))
+                            st.error(f"{user_facing_error(exc)}\n\nDetails: {evaluation_error_detail(exc)}")
                 if cancel.button("Keep negotiating"):
                     st.session_state.confirm_end = False
                     st.rerun()
