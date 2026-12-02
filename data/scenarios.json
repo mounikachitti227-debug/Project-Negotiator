@@ -1,0 +1,50 @@
+[
+  {
+    "id": "salary",
+    "title": "Salary Negotiation",
+    "description": "Discuss compensation and employment terms with a recruiter.",
+    "user_goal": "Negotiate an employment offer that meets your priorities.",
+    "background": "A candidate has received an employment offer and would like to discuss the package.",
+    "user_role": "Job candidate",
+    "ai_role": "Recruiter representing the employer",
+    "negotiable_items": "Base salary, sign-on bonus, start date, and other employment terms",
+    "ai_objectives": "Make an offer the candidate may accept while respecting company constraints.",
+    "recommended_personalities": ["Strict Recruiter", "Friendly Recruiter"]
+  },
+  {
+    "id": "deadline",
+    "title": "Project Deadline Negotiation",
+    "description": "Discuss a project deadline and the work needed to meet it.",
+    "user_goal": "Reach a workable agreement on the project deadline and commitments.",
+    "background": "A project milestone is at risk, and the team must agree on a realistic delivery plan.",
+    "user_role": "Project team member",
+    "ai_role": "Project manager",
+    "negotiable_items": "Deadline, deliverable scope, sequencing, and support",
+    "ai_objectives": "Protect key project commitments and agree on a credible plan.",
+    "recommended_personalities": ["Tough Manager"]
+  },
+  {
+    "id": "vendor",
+    "title": "Vendor Pricing Negotiation",
+    "description": "Discuss pricing and terms for a product or service with a vendor.",
+    "user_goal": "Negotiate pricing and terms that fit your needs.",
+    "background": "A buyer is discussing a supplier proposal for a product or service.",
+    "user_role": "Buyer representing an organization",
+    "ai_role": "Vendor sales representative",
+    "negotiable_items": "Price, volume, delivery, payment terms, and service levels",
+    "ai_objectives": "Win the business while protecting the value and commercial terms of the offer.",
+    "recommended_personalities": ["Budget-Conscious Vendor"]
+  },
+  {
+    "id": "workload",
+    "title": "Workload Negotiation",
+    "description": "Discuss workload, priorities, and capacity with your manager.",
+    "user_goal": "Agree on a manageable workload and clear priorities.",
+    "background": "An employee has more work than can comfortably fit into the available time.",
+    "user_role": "Employee",
+    "ai_role": "Manager",
+    "negotiable_items": "Task priority, workload, deadlines, and available support",
+    "ai_objectives": "Meet important team needs while agreeing on a sustainable work plan.",
+    "recommended_personalities": ["Tough Manager"]
+  }
+]
